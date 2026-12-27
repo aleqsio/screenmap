@@ -22,6 +22,7 @@ const UPDATE = process.argv.includes('--update')
 
 const FIXTURES = [
   { dir: 'demo-app', provider: 'expo-router' },
+  { dir: 'one-demo-app', provider: 'one' },
   { dir: 'rn-demo-app', provider: 'react-navigation' },
   { dir: 'ns-angular-demo-app', provider: 'nativescript' },
   { dir: 'ns-core-demo-app', provider: 'nativescript' },
