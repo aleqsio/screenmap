@@ -326,6 +326,10 @@ The hosted viewer lives at [app.screenmap.dev](https://app.screenmap.dev). Drop 
 
 In the **Map** view you get code-declared edges as solid lines and agent-observed edges as dashed ones, flow playback with a follow camera and tap/swipe markers drawn on the exact screen state they happened on, per-screen state pickers, a one-action neighbours mode, minimap click-to-jump, and a copy-paste replay command for every flow.
 
+Press **E** on the map to number the exits. Type a number or use Up/Down and Enter to follow one. Left retraces your steps, Shift+Left switches to incoming edges, and **N** finds an unexplored branch. Use **/** to search, **D** to route to a destination, **V** to cycle states, **G** to fit the graph and **?** for shortcuts.
+
+With [walk metadata](docs/scrmap-format.md#optional-walk-metadata), **J** opens recorded journeys and **R** starts a screenshot review when capture hashes are available. These shortcuts work in the map view.
+
 In the **Changes** view, added, changed and removed screens and edges light up over the dimmed map, changed screens flip between base and head in place, and hovering renders the region-aware visual diff. The format behind it is specified in [docs/diff-scrmap-format.md](docs/diff-scrmap-format.md).
 
 URL parameters:

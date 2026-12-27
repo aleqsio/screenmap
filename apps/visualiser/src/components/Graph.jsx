@@ -1,3 +1,4 @@
+import Navigation from './Navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Background, BackgroundVariant, Controls, MarkerType, MiniMap, ReactFlow, useReactFlow } from '@xyflow/react'
 import { toast } from 'sonner'
@@ -39,6 +40,9 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
   const [positions, setPositions] = useState(null)
   const [selectedFlow, setSelectedFlow] = useState(null)
   const [step, setStep] = useState(0)
+  const [review, setReview] = useState(null)
+  const [previewEdge, setPreviewEdge] = useState(null)
+  const [phone, setPhone] = useState(null)
   const [selectedNode, setSelectedNode] = useState(null)
   const [selectedEdge, setSelectedEdge] = useState(null) // { key, from, to, raws }
   const [neighboursMode, setNeighboursMode] = useState(false)
@@ -218,6 +222,24 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
     [positions, setCenter, getZoom]
   )
 
+  // The graph uses a fixed layout height. Portraits and their state pickers vary.
+  const centerScreen = useCallback(() => {
+    const pos = positions?.[selectedNode]
+    if (!phone?.parentElement || !pos) return
+    const height = phone.parentElement.offsetHeight
+    const zoom = Math.min(4, (window.innerHeight - 174) / height, (window.innerWidth - 36) / NODE_W)
+    setCenter(pos.x + NODE_W / 2, pos.y + height / 2, {
+      zoom: Math.max(.2, zoom), duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360,
+    })
+  }, [phone, positions, selectedNode, setCenter])
+  useEffect(() => {
+    if (!phone?.parentElement || diffMode || flow || SHOT) return
+    const observer = new ResizeObserver(centerScreen)
+    observer.observe(phone.parentElement)
+    window.addEventListener('resize', centerScreen)
+    return () => { observer.disconnect(); window.removeEventListener('resize', centerScreen) }
+  }, [phone, centerScreen, diffMode, flow, map])
+
   // Park playback wherever a capture was taken: the flow that shot it, at that
   // step. `name` is '' for the bare screen.
   const jumpToCapture = useCallback(
@@ -304,6 +326,8 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
         selected: n.id === selectedNode,
         data: {
           node: n,
+          review: review?.get(n.id),
+          phoneRef: n.id === selectedNode && !diffMode ? setPhone : null,
           img: n.capture.screenshot ? images.get(n.capture.screenshot) : null,
           imgBase: diffMode && n.captureBase?.screenshot ? images.get(n.captureBase.screenshot) : null,
           states: stateList,
@@ -329,7 +353,7 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
         },
       }
     })
-  }, [positions, map, images, flow, flowTarget, path, currentNodeId, stateOverrides, gesture, selectedNode, chosenStates, selectState, selectedEdge, edgeGesture, neighbourhood, subjectId, diffMode, flip])
+  }, [review, positions, map, images, flow, flowTarget, path, currentNodeId, stateOverrides, gesture, selectedNode, chosenStates, selectState, selectedEdge, edgeGesture, neighbourhood, subjectId, diffMode, flip])
 
   const rfEdges = useMemo(() => {
     const infos = new Map()
@@ -342,11 +366,11 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
       if (diffMode && e.diffStatus) info.diffStatus = e.diffStatus
     }
     for (const oe of observedEdges) infos.set(oe.key, oe)
-    const anySelection = !!flow || !!selectedEdge || !!neighbourhood
+    const anySelection = !!previewEdge || !!flow || !!selectedEdge || !!neighbourhood
     const out = []
     for (const info of infos.values()) {
       const onPath = neighbourhood ? neighbourhood.edgeKeys.has(info.key) : flow && path.some((id, i) => id === info.from && path[i + 1] === info.to)
-      const active = onPath || (!neighbourhood && selectedEdge?.key === info.key)
+      const active = previewEdge === info.key || onPath || (!neighbourhood && selectedEdge?.key === info.key)
       out.push({
         id: info.key,
         source: info.from,
@@ -366,7 +390,7 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
       }
     }
     return out
-  }, [map, flow, path, selectedEdge, observedEdges, neighbourhood, diffMode])
+  }, [map, flow, path, selectedEdge, observedEdges, neighbourhood, diffMode, previewEdge])
 
   const selectFlow = useCallback(
     (name) => {
@@ -404,7 +428,7 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
   const stats = {
     screens: map.nodes.length,
     captured: map.nodes.filter((n) => n.capture.screenshot && (n.capture.status ?? 'ok') === 'ok').length,
-    flows: map.flows.length,
+    flows: map.flows.length, journeys: map.walk?.journeys?.length,
   }
   const diffStats = diffMode
     ? { A: diff.nodes.filter((n) => n.status === 'A').length, M: diff.nodes.filter((n) => n.status === 'M').length, D: diff.nodes.filter((n) => n.status === 'D').length, edges: diff.edges.length }
@@ -454,13 +478,19 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
         edges={rfEdges}
         nodeTypes={nodeTypes}
         fitView
-        fitViewOptions={{ padding: 0.1 }}
-        minZoom={0.2}
-        maxZoom={2}
+        fitViewOptions={{ padding: map.walk ? 0.36 : 0.1 }}
+        minZoom={0.02}
+        maxZoom={diffMode ? 2 : 4}
         proOptions={{ hideAttribution: true }}
         onNodeClick={(_, n) => {
           setSelectedEdge(null)
           setNeighboursMode(false)
+          if (!diffMode && map.walk) {
+            setSelectedFlow(null)
+            setSelectedNode(n.id)
+            if (selectedNode === n.id) centerScreen()
+            return
+          }
           if (selectedNode === n.id) { setSelectedNode(null); setSelectedFlow(null); return }
           setSelectedNode(n.id)
           const chosen = chosenStates[n.id]
@@ -472,7 +502,7 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
           } else {
             setSelectedFlow(null)
             if (diffMode) focusNode(n.id)
-            else fitView({ nodes: [{ id: n.id }], padding: 0.6, duration: 500, maxZoom: 1.1 })
+
           }
         }}
         onPaneClick={() => { setSelectedNode(null); setSelectedFlow(null); setSelectedEdge(null); setNeighboursMode(false) }}
@@ -502,6 +532,16 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
         />}
       </ReactFlow>
 
+      {!SHOT && !diffMode && <Navigation key={platform} bundle={bundle} platform={platform} onReview={setReview} map={map} phone={phone} onPreview={setPreviewEdge} hidden={!!flow || !!selectedEdge || !!commandSheet} selected={selectedNode} state={chosenStates[selectedNode]}
+        onOverview={() => { setSelectedNode(null); fitView({ padding: 0.36, duration: 360 }) }}
+        onLocate={(id, state) => {
+          setSelectedFlow(null)
+          setNeighboursMode(false)
+          setSelectedEdge(null)
+          setSelectedNode(id)
+          setChosenStates(old => ({ ...old, [id]: state }))
+          if (selectedNode === id) centerScreen()
+        }} />}
       {!SHOT && <TopBar
         manifest={manifest}
         mode={mode}
@@ -517,7 +557,7 @@ export default function Graph({ bundle, mode, setMode, hasChanges, overlaid, pla
         onCloseChanges={onCloseChanges}
       />}
 
-      {!SHOT && <SidePanel
+      {!SHOT && (diffMode || interactiveFlows.length > 0) && <SidePanel
         title={diffMode ? 'Changes' : 'Agent flows'}
         count={panelItems.length}
         open={panelOpen}

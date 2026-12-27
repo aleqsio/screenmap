@@ -192,3 +192,52 @@ The **`.meta.json` sidecar** maps YAML step indexes (0-based, sparse) to cartogr
 - **needsNavigation** nodes cannot be reached by bare deep link; their flow or note
   explains the in-app path.
 - Viewers must ignore unknown fields and reject `formatVersion` they don't support.
+
+## Optional walk metadata
+
+The packer forwards an optional `walk` object from `graph.json` into `map.json`.
+Without it the viewer uses the map's regular edges for keyboard navigation.
+A frame key is a node ID or `id--state` for a captured variant.
+
+```json
+{
+  "walk": {
+    "start": "home",
+    "labels": { "home--expanded": "Expanded menu" },
+    "edges": [
+      { "from": "home", "to": "home--expanded", "raw": "Open menu", "box": [0.8, 0.02, 0.15, 0.08] }
+    ],
+    "journeys": [
+      { "title": "Menu", "frames": ["home", "home--expanded"], "boxes": [[0.8, 0.02, 0.15, 0.08]] }
+    ],
+    "review": {
+      "group": "mobile",
+      "revision": "abc123",
+      "shots": {
+        "home": { "hash": "image-hash-1", "revision": "abc123" },
+        "home--expanded": { "hash": "image-hash-2", "revision": "abc123" }
+      }
+    }
+  }
+}
+```
+
+- Supply `walk.edges` as a complete list of frame transitions when more
+  precision is available than in the node graph. The viewer treats the raw
+  action `Visible link` as a suggested path. For a scrolled target, use
+  `context` to reference the viewport frame, add a `Scroll` edge to it,
+  and put the target box on the edge from that viewport to the destination.
+- A box is [left, top, width, height] in fractions of the source image.
+  Journey box i belongs to the transition from frame i to frame i+1.
+  Use null to suppress a marker for ambiguous or multi-action steps.
+  Journeys can skip steps. They add no routing evidence or replayable Argent flows.
+- For review, supply the captured frames and a hash of each image's bytes.
+  Use a separate bundle and group per capture profile. Review visits distinct
+  hashes once, stops at new viewports and briefly revisits known branch
+  entrances. Missing images do not count as reviewed.
+- In review use Right/Left to step, Space for playback, G for thumbnails,
+  F to flag, N to add a note and Esc to exit. Progress and findings stay
+  in local storage by app, platform and group. Save baseline stores the entire
+  archive in the viewer origin's Cache Storage. Only do this on a trusted
+  device. Changes compares image hashes by frame ID. Hold B for the old image.
+  Clear the site's data to remove local review data and saved archives.
