@@ -50,7 +50,7 @@ export async function loadBundle(buffer) {
       images.set(name, URL.createObjectURL(new Blob([data], { type: `image/${ext}` })))
     }
   }
-  return { manifest, map, images }
+  return { manifest, map, images, archive: map.walk?.review ? buffer : undefined }
 }
 
 // .diff.scrmap → the internal bundle shape. Head is the primary graph; base-only

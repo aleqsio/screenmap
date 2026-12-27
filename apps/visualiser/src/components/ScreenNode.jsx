@@ -114,6 +114,7 @@ export default function ScreenNode({ data, selected }) {
   const cls = cn(
     'screen-node',
     dimmed && 'dimmed',
+    !selected && data.review === 'seen' && 'opacity-40',
     onPath && 'on-path',
     isCurrent && 'current',
     selected && 'selected',
@@ -124,8 +125,10 @@ export default function ScreenNode({ data, selected }) {
     <div className={cls} style={{ '--group-hue': hue }}>
       <Handle type="target" position={Position.Top} className="port" />
       <div
+        ref={data.phoneRef}
         className={cn('phone', broken && 'broken')}
-        style={aspect ? { '--shot-aspect': aspect } : undefined}
+        style={{ '--shot-aspect': aspect, outline: data.review === 'flag' ? '4px solid #ef7900' :
+          data.review === 'missing' ? '2px dashed var(--soft)' : undefined, outlineOffset: 4 }}
         onMouseEnter={canSwap ? () => setHovered(true) : undefined}
         onMouseLeave={canSwap ? () => setHovered(false) : undefined}
       >
