@@ -1,0 +1,84 @@
+{
+  "appName": "one-demo-app",
+  "scheme": null,
+  "deepLinkTemplates": {
+    "devBuild": null
+  },
+  "mode": "one",
+  "appDir": "routes",
+  "layouts": [
+    {
+      "file": "routes/_layout.tsx",
+      "dir": "",
+      "navigator": "Slot"
+    }
+  ],
+  "routes": [
+    {
+      "id": "(shop)/items/[id]",
+      "file": "routes/(shop)/items/[id]+ssr.tsx",
+      "urlPath": "/items/[id]",
+      "title": "/items/[id]",
+      "reach": "deep-link",
+      "slug": "shop_items_id",
+      "params": [
+        "id"
+      ],
+      "navigator": "Slot",
+      "layoutDir": "",
+      "presentation": null,
+      "stateHints": []
+    },
+    {
+      "id": "basket",
+      "file": "routes/basket.web.tsx",
+      "urlPath": "/basket",
+      "title": "/basket",
+      "reach": "deep-link",
+      "slug": "basket",
+      "params": [],
+      "navigator": "Slot",
+      "layoutDir": "",
+      "presentation": null,
+      "stateHints": []
+    },
+    {
+      "id": "index",
+      "file": "routes/index+ssg.tsx",
+      "urlPath": "/",
+      "title": "/",
+      "reach": "deep-link",
+      "slug": "index",
+      "params": [],
+      "navigator": "Slot",
+      "layoutDir": "",
+      "presentation": null,
+      "stateHints": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "basket",
+      "to": "index",
+      "raw": "/",
+      "target": "/"
+    },
+    {
+      "from": "index",
+      "to": "(shop)/items/[id]",
+      "raw": "/items/42",
+      "target": "/items/42"
+    }
+  ],
+  "summary": {
+    "mode": "one",
+    "routes": 3,
+    "layouts": 1,
+    "edges": 2,
+    "unresolvedEdges": 0,
+    "routesWithStateHints": 0,
+    "routesNeedingParams": 1,
+    "navigationOnlyRoutes": 0,
+    "orphanRoutes": 1
+  }
+}

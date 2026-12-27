@@ -13,9 +13,11 @@ plugins/screenmap/skills/screenmap/scripts/
     lib/hints.mjs           runtime-state hints (bottom sheets, modals)
     lib/graph.mjs           defaults, orphan detection, summary, validation
     lib/literals.mjs        tolerant JS literal and constant reading
+    lib/file-routes.mjs     shared file route, layout and link analysis
     lib/link-sources.mjs    the one-hop, fanout-capped import scan for links
     providers/
       expo-router.mjs
+      one.mjs
       react-navigation.mjs
       nativescript/         index.mjs (detect, parse) + one module per flavor family
       custom.mjs
@@ -28,6 +30,7 @@ Shipped providers:
 | `expo-router` | the `app/` route tree | `deep-link` — the file path *is* the URL |
 | `react-navigation` | `<X.Screen>` registrations + the linking config | `mixed` — a screen has a URL only if the linking config gives it one |
 | `nativescript` | Angular Router `Routes` arrays; Core XML pages + `Frame.navigate()`; or, for Octane, React, Vue, Svelte and Solid, the components the framework mounts, pushes, presents, hosts in `<frame>` tabs or registers in a route table | `mixed` — a screen has a URL only if `routes.links` in `.screenmap/config.json` gives it one |
+| `one` | One file routes under `routes/`, `src/routes/` or `app/` | `deep-link` — web paths with groups and render suffixes removed |
 | `custom` | a command you supply | `unknown` |
 
 ## Choosing a provider
@@ -268,3 +271,12 @@ change that silently re-routes a project to a different provider, or drops a
 route, fails here rather than in someone's capture run. A fixture may commit a
 `.screenmap/config.json` (the NativeScript Angular one does, for `routes.links`);
 only `.screenmap/out/` is removed after a run.
+
+## One file routes
+
+Detection requires the `one` dependency and a conventional route directory.
+The provider reads the web route tree. It prefers `.web` over shared files,
+ignores native variants, API endpoints and special files, and strips
+`+ssr`, `+ssg` and `+spa`. It shares layout, link and parameter handling
+with Expo Router. Use the custom provider for declarative trees, root-level
+pages or custom directories. The parser does not run project configuration.
