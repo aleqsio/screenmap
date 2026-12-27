@@ -27,6 +27,8 @@ myapp-2026-08-08.scrmap        (zip)
 
 (v1 bundles inlined JSON flows in `map.json`; viewers should keep reading them.)
 
+See [Playwright capture](playwright.md) for a Node producer that reuses browser checks.
+
 ## Platforms (`formatVersion: 3`)
 
 A bundle captured on one platform is exactly the v2 layout above and stays

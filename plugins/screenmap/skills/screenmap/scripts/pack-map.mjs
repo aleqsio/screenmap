@@ -100,7 +100,7 @@ const nodes = graph.routes.map((r) => {
   }
 })
 
-const map = { nodes, edges: graph.edges ?? [], flows: [] }
+const map = { nodes, edges: graph.edges ?? [], flows: [], walk: graph.walk }
 // A flow sidecar records the device it was recorded on; with several platforms
 // prefer the one whose sidecar names that platform, else fall back to any.
 const deviceFor = (pf) => flows.find((f) => f.platform === pf && f.device)?.device ?? (multi ? null : flows.find((f) => f.device)?.device ?? null)
